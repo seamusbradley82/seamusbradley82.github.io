@@ -40,6 +40,22 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = (e: MediaQueryListEvent) => {
+      try {
+        if (localStorage.getItem('sb-theme')) return;
+      } catch {
+        // ignore storage restrictions
+      }
+      const next = e.matches ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', e.matches);
+      setTheme(next);
+    };
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
+  }, []);
+
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
       const next = prev === 'dark' ? 'light' : 'dark';
