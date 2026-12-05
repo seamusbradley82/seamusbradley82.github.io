@@ -3,7 +3,7 @@ import type { WritingCategory } from '../lib/content';
 
 function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|(?<!\w)_[^_]+_(?!\w)|`[^`]+`|\[([^\]]+)\]\((https?:\/\/[^)]+)\))/g;
+  const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|(?:\b_[^_]+_\b)|`[^`]+`|\[([^\]]+)\]\((https?:\/\/[^)]+)\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let idx = 0;
