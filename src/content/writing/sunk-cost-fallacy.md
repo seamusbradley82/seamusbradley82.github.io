@@ -1,4 +1,9 @@
-# **TITLE: Sunk Cost Fallacy** 
+---
+title: Sunk Cost Fallacy
+pubdate: 11-22-2026
+category: Play
+summary: Two best friends fight to save their friendship in the face of the apocalypse.
+---
 
 # **CHARACTERS:** 
 
