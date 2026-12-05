@@ -144,6 +144,21 @@ export function getAllApps(): AppEntry[] {
     .sort((a, b) => Number(b.featured) - Number(a.featured) || a.title.localeCompare(b.title));
 }
 
+function parsePubDate(dateStr: string): Date | null {
+  const trimmed = dateStr.trim();
+  if (!trimmed) return null;
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    return new Date(Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12));
+  }
+  const usMatch = trimmed.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+  if (usMatch) {
+    return new Date(Date.UTC(Number(usMatch[3]), Number(usMatch[1]) - 1, Number(usMatch[2]), 12));
+  }
+  const fallback = new Date(trimmed);
+  return Number.isNaN(fallback.getTime()) ? null : fallback;
+}
+
 export function getAllWriting(): WritingEntry[] {
   return Object.entries(writingModules)
     .map(([filePath, raw]) => {
@@ -163,7 +178,11 @@ export function getAllWriting(): WritingEntry[] {
         body,
       };
     })
-    .sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
+    .sort((a, b) => {
+      const da = parsePubDate(a.pubDate)?.getTime() ?? 0;
+      const db = parsePubDate(b.pubDate)?.getTime() ?? 0;
+      return db - da;
+    });
 }
 
 export function getAllBlogPosts(): BlogEntry[] {
@@ -180,12 +199,16 @@ export function getAllBlogPosts(): BlogEntry[] {
         body,
       };
     })
-    .sort((a, b) => new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime());
+    .sort((a, b) => {
+      const da = parsePubDate(a.pubDate)?.getTime() ?? 0;
+      const db = parsePubDate(b.pubDate)?.getTime() ?? 0;
+      return db - da;
+    });
 }
 
 export function formatEditorialDate(dateStr: string): string {
-  const date = new Date(`${dateStr}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return dateStr;
+  const date = parsePubDate(dateStr);
+  if (!date) return dateStr;
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -195,7 +218,7 @@ export function formatEditorialDate(dateStr: string): string {
 }
 
 export function formatYear(dateStr: string): string {
-  const date = new Date(`${dateStr}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return dateStr;
+  const date = parsePubDate(dateStr);
+  if (!date) return dateStr;
   return String(date.getUTCFullYear());
 }

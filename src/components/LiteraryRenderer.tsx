@@ -3,7 +3,7 @@ import type { WritingCategory } from '../lib/content';
 
 function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];
-  const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[([^\]]+)\]\((https?:\/\/[^)]+)\))/g;
+  const tokenRegex = /(\*\*[^*]+\*\*|\*[^*]+\*|(?<!\w)_[^_]+_(?!\w)|`[^`]+`|\[([^\]]+)\]\((https?:\/\/[^)]+)\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let idx = 0;
@@ -20,7 +20,10 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
           {token.slice(2, -2)}
         </strong>
       );
-    } else if (token.startsWith('*') && token.endsWith('*')) {
+    } else if (
+      (token.startsWith('*') && token.endsWith('*')) ||
+      (token.startsWith('_') && token.endsWith('_'))
+    ) {
       nodes.push(
         <em key={`${keyPrefix}-i-${idx}`} className="italic">
           {token.slice(1, -1)}
@@ -61,9 +64,12 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
 }
 
 function renderPlayTextSegment(text: string, keyPrefix: string): React.ReactNode[] {
-  const parts = text.split(/(\[[^\]]+\])/g);
+  const parts = text.split(/(\[[^\]]+\]|\([^)]+\))/g);
   return parts.map((part, idx) => {
-    if (part.startsWith('[') && part.endsWith(']')) {
+    if (
+      (part.startsWith('[') && part.endsWith(']')) ||
+      (part.startsWith('(') && part.endsWith(')'))
+    ) {
       return (
         <span key={`${keyPrefix}-dir-${idx}`} className="play-stage-direction">
           {part}
@@ -104,6 +110,45 @@ export function LiteraryRenderer({
       <div className="literary-play text-[var(--ink)]">
         {blocks.map((block, index) => {
           const trimmed = block.trim();
+          if (!trimmed) return null;
+
+          const headingMatch = trimmed.match(/^#{1,3}\s+(.*)$/);
+          if (headingMatch) {
+            const headingText = headingMatch[1].replace(/\*\*/g, '').trim();
+            return (
+              <h2
+                key={`play-h-${index}`}
+                className="font-sans-ui text-xs font-semibold tracking-widest uppercase text-[var(--muted)] mt-8 mb-3 pt-4 border-t border-[var(--border)] first:mt-0 first:pt-0 first:border-t-0"
+              >
+                {headingText}
+              </h2>
+            );
+          }
+
+          if (trimmed.startsWith('- ')) {
+            return (
+              <p key={`play-li-${index}`} className="play-dialogue-line pl-4">
+                {renderInlineMarkdown(trimmed.slice(2), `play-li-${index}`)}
+              </p>
+            );
+          }
+
+          // Match either "MARA: line" or "**AMY** : line" or "**BETH:** line"
+          const boldSpeakerMatch = trimmed.match(
+            /^\*\*([A-Z][A-Z0-9\s.'-]{0,28}?)\s*:?\*\*\s*:?\s*([\s\S]*)$/
+          );
+          if (boldSpeakerMatch) {
+            const character = boldSpeakerMatch[1].replace(/:$/, '').trim();
+            const rest = boldSpeakerMatch[2];
+            return (
+              <p key={`play-block-${index}`} className="play-dialogue-line">
+                <span className="play-character">{character}</span>
+                <span className="mr-2 text-[var(--muted)]">:</span>
+                {renderPlayTextSegment(rest, `play-${index}`)}
+              </p>
+            );
+          }
+
           const speakerMatch = trimmed.match(/^([A-Z][A-Z0-9\s.'-]{1,28}):\s*([\s\S]*)$/);
           if (speakerMatch) {
             const character = speakerMatch[1].trim();
